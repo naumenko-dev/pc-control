@@ -188,14 +188,15 @@
     import { initializeApp } from
       "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
 
-    import {
-      getAuth,
-      GoogleAuthProvider,
-      signInWithPopup,
-      signOut,
-      onAuthStateChanged
-    } from
-      "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithRedirect,
+  getRedirectResult,
+  signOut,
+  onAuthStateChanged
+} from
+  "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
 
     import {
       getDatabase,
@@ -249,25 +250,33 @@
         statusText.classList.add("status-wait");
       }
     }
+getRedirectResult(auth)
+  .then(async (result) => {
+    if (!result) {
+      return;
+    }
 
+    if (result.user.email !== ALLOWED_EMAIL) {
+      await signOut(auth);
+      setStatus("Этот Google-аккаунт не разрешён.", "error");
+    }
+  })
+  .catch((error) => {
+    console.error(error);
+    setStatus(`Ошибка входа: ${error.message}`, "error");
+  });
     loginButton.addEventListener("click", async () => {
-      loginButton.disabled = true;
-      setStatus("Открывается окно Google…");
+  loginButton.disabled = true;
+  setStatus("Переход к Google…");
 
-      try {
-        const result = await signInWithPopup(auth, provider);
-
-        if (result.user.email !== ALLOWED_EMAIL) {
-          await signOut(auth);
-          throw new Error("Этот Google-аккаунт не разрешён.");
-        }
-      } catch (error) {
-        console.error(error);
-        setStatus(`Ошибка входа: ${error.message}`, "error");
-      } finally {
-        loginButton.disabled = false;
-      }
-    });
+  try {
+    await signInWithRedirect(auth, provider);
+  } catch (error) {
+    console.error(error);
+    loginButton.disabled = false;
+    setStatus(`Ошибка входа: ${error.message}`, "error");
+  }
+});
 
     logoutButton.addEventListener("click", async () => {
       await signOut(auth);
